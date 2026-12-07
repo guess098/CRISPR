@@ -3,7 +3,7 @@
 A lightweight bioinformatics web application for scanning CRISPR gRNA target sites (**SpCas9** and **Cas12a**), calculating GC content and predicted cleavage efficiency, detecting mutations (substitutions, insertions, and deletions), and translating conserved DNA regions into protein sequences.
 
 ## 🚀 Live Demo
-👉 **[View Live App on GitHub Pages](https://YOUR_USERNAME.github.io/YOUR_REPO_NAME/)**  
+👉 **[https://guess098.github.io/CRISPR/]**  
 *(Replace the link above with your actual GitHub Pages URL once deployed.)*
 
 ---

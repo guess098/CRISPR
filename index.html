@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧬 CRISPR Sequence Analyzer & Mutation Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, rgba(226, 236, 240, 0.85) 0%, rgba(212, 226, 232, 0.9) 100%);
+      --sidebar-bg: linear-gradient(180deg, rgba(228, 238, 241, 0.95) 0%, rgba(216, 229, 233, 0.95) 100%);
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.92);
+      --teal-dark: #2b5c66;
+      --teal-grad: linear-gradient(90deg, #4b838d 0%, #639aa3 100%);
+      --btn-grad: linear-gradient(180deg, #bcece6 0%, #8cd6ce 100%);
+      --btn-hover: linear-gradient(180deg, #8cd6ce 0%, #68c3b9 100%);
+      --text-main: #102027;
+      --text-muted: #455a64;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+
+    body {
+      background-image: var(--bg-grad), url("https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&w=1920&q=80");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    aside {
+      width: 320px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1.5px solid #ffffff;
+      box-shadow: 4px 0 18px rgba(16, 32, 39, 0.06);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar-banner {
+      background: var(--teal-grad);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 28px 36px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .title-banner {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 16px 24px;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #0d1b22;
+      box-shadow: 0 6px 20px rgba(15, 35, 45, 0.06);
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 24px rgba(16, 32, 39, 0.06);
+      margin-bottom: 20px;
+    }
+
+    h2 { font-size: 1.35rem; margin-bottom: 14px; color: #0d1b22; }
+    h3 { font-size: 1.1rem; margin: 14px 0 10px; color: var(--teal-dark); }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #b7c9cf;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    textarea {
+      font-family: "Courier New", Courier, monospace;
+      border-top: 4px solid #48858f;
+      resize: vertical;
+      letter-spacing: 0.5px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #48858f;
+      box-shadow: 0 0 0 3px rgba(72, 133, 143, 0.15);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 18px;
+    }
+
+    .info-box {
+      background: linear-gradient(180deg, #e7eff2 0%, #d5e2e7 100%);
+      border: 1.5px solid #ffffff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+      margin-bottom: 12px;
+    }
+
+    .success-box {
+      background: #e0f2f1;
+      border-left: 4px solid #26a69a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin: 10px 0;
+    }
+
+    button {
+      background: var(--btn-grad);
+      color: #0b2926;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1.5px solid #ffffff;
+      border-radius: 10px;
+      padding: 11px 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(67, 154, 148, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background: var(--btn-hover);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: #eceff1;
+      color: #37474f;
+      box-shadow: none;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #d8e5e9;
+    }
+
+    th {
+      background: #4b838d;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    details {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid #ffffff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 10px 0;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--teal-dark);
+    }
+
+    code {
+      background: #e4eef1;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: "Courier New", monospace;
+    }
+
+    ul.mut-list { margin: 10px 0 0 20px; line-height: 1.6; }
+
+    @media (max-width: 860px) {
+      body { flex-direction: column; }
+      aside { width: 100%; border-right: none; border-bottom: 1.5px solid #fff; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-banner">Reference Sequence Input</div>
+
+    <div>
+      <label for="variantSelect">Choose CRISPR Variant</label>
+      <select id="variantSelect">
+        <option value="SpCas9">SpCas9</option>
+        <option value="Cas12a">Cas12a</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="refName">Reference Name</label>
+      <input type="text" id="refName" value="GeneX" />
+    </div>
+
+    <div>
+      <label for="refSeq">Paste Raw Reference Sequence Here</label>
+      <textarea id="refSeq" rows="7">ATGC GGC TAA TGC CAT CGA TGA TCG</textarea>
+    </div>
+
+    <div class="info-box" id="refLenBox">Cleaned Reference Length: 25</div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main>
+    <div class="title-banner">🧬 CRISPR Sequence Analyzer &amp; Mutation Tracker</div>
+
+    <div class="card">
+      <h2>Target Sequence Comparison</h2>
+      <label for="numTargets">Number of Target Strands to Compare</label>
+      <input type="number" id="numTargets" min="1" max="10" value="1" style="max-width: 180px;" />
+    </div>
+
+    <div id="targetsContainer"></div>
+
+    <button id="runBtn">Run Sequence Alignment &amp; Save</button>
+
+    <!-- Results Container -->
+    <div id="resultsSection" style="display: none; margin-top: 24px;"></div>
+
+    <!-- History Container -->
+    <div class="card" style="margin-top: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="margin: 0;">Comparison History</h2>
+        <button class="secondary" id="clearHistoryBtn">Clear History</button>
+      </div>
+      <div id="historyContainer"></div>
+    </div>
+  </main>
+
+  <script>
+    // --- 1. Bioinformatics Functions ---
+    const DNA_CODONS = {
+      ATA:'I', ATC:'I', ATT:'I', ATG:'M', ACA:'T', ACC:'T', ACG:'T', ACT:'T',
+      AAC:'N', AAT:'N', AAA:'K', AAG:'K', AGC:'S', AGT:'S', AGA:'R', AGG:'R',
+      CTA:'L', CTC:'L', CTG:'L', CTT:'L', CCA:'P', CCC:'P', CCG:'P', CCT:'P',
+      CAC:'H', CAT:'H', CAA:'Q', CAG:'Q', CGA:'R', CGC:'R', CGG:'R', CGT:'R',
+      GTA:'V', GTC:'V', GTG:'V', GTT:'V', GCA:'A', GCC:'A', GCG:'A', GCT:'A',
+      GAC:'D', GAT:'D', GAA:'E', GAG:'E', GGA:'G', GGC:'G', GGG:'G', GGT:'G',
+      TCA:'S', TCC:'S', TCG:'S', TCT:'S', TTC:'F', TTT:'F', TTA:'L', TTG:'L',
+      TAC:'Y', TAT:'Y', TAA:'_', TAG:'_', TGC:'C', TGT:'C', TGA:'_', TGG:'W'
+    };
+
+    function cleanGeneSequence(seq) {
+      return (seq || "").replace(/[^a-zA-Z]/g, "").toUpperCase();
+    }
+
+    function calculateGC(seq) {
+      if (!seq) return 0;
+      const gc = (seq.match(/[GC]/gi) || []).length;
+      return Number(((gc / seq.length) * 100).toFixed(2));
+    }
+
+    function predictEfficiency(spacer, variant = "SpCas9") {
+      let score = 50;
+      spacer = spacer.toUpperCase();
+      const gc = calculateGC(spacer);
+      if (gc >= 40 && gc <= 60) score += 20;
+      else if ((gc >= 30 && gc < 40) || (gc > 60 && gc <= 70)) score += 5;
+      else score -= 20;
+
+      if (spacer.includes("TTTT")) score -= 30;
+      if (variant === "SpCas9") {
+        if (spacer.endsWith("G")) score += 15;
+        else if (spacer.endsWith("C")) score -= 15;
+        if (spacer.includes("GGGG")) score -= 15;
+      } else if (variant === "Cas12a") {
+        if (spacer.startsWith("A") || spacer.startsWith("T")) score += 10;
+        if (spacer.includes("GCGC")) score -= 10;
+      }
+      return Math.max(0, Math.min(100, score));
+    }
+
+    function scanCrisprTargets(sequence, variant = "SpCas9") {
+      sequence = sequence.toUpperCase().trim();
+      const targets = [];
+      if (variant === "SpCas9") {
+        for (let i = 0; i < sequence.length - 2; i++) {
+          if (sequence.slice(i + 1, i + 3) === "GG" && i >= 20) {
+            const spacer = sequence.slice(i - 20, i);
+            targets.push({
+              pos: i - 19,
+              spacer,
+              pam: sequence.slice(i, i + 3),
+              gc: calculateGC(spacer),
+              score: predictEfficiency(spacer, variant)
+            });
+          }
+        }
+      } else if (variant === "Cas12a") {
+        for (let i = 0; i < sequence.length - 3; i++) {
+          if (sequence.slice(i, i + 3) === "TTT" && i + 24 <= sequence.length) {
+            const spacer = sequence.slice(i + 4, i + 25);
+            targets.push({
+              pos: i + 1,
+              spacer,
+              pam: sequence.slice(i, i + 4),
+              gc: calculateGC(spacer),
+              score: predictEfficiency(spacer, variant)
+            });
+          }
+        }
+      }
+      return targets.sort((a, b) => b.score - a.score);
+    }
+
+    function translateToProtein(dna) {
+      let protein = "";
+      for (let i = 0; i <= dna.length - 3; i += 3) {
+        const codon = dna.slice(i, i + 3);
+        protein += DNA_CODONS[codon] || "X";
+      }
+      return protein;
+    }
+
+    // Sequence alignment (LCS-based diff matching Python's SequenceMatcher opcodes)
+    function alignSequences(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+
+      // Backtrack to find matching blocks
+      const matches = [];
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (a[i] === b[j]) {
+          const startI = i, startJ = j;
+          while (i < m && j < n && a[i] === b[j]) { i++; j++; }
+          matches.push([startI, startJ, i - startI]);
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
+        } else {
+          j++;
+        }
+      }
+
+      const matchingDNA = matches.map(([si, , len]) => a.slice(si, si + len)).join("");
+      const totalMatched = matchingDNA.length;
+      const similarity = (m + n) === 0 ? 100 : (2 * totalMatched / (m + n)) * 100;
+
+      // Build mutation list from gaps between matching blocks
+      const mutations = [];
+      let prevI = 0, prevJ = 0;
+      matches.push([m, n, 0]);
+      for (const [mi, mj, len] of matches) {
+        const refSeg = a.slice(prevI, mi);
+        const tgtSeg = b.slice(prevJ, mj);
+        if (refSeg && tgtSeg) {
+          mutations.push({ type: "SUBSTITUTION", ref_start: prevI, ref_end: mi, target_start: prevJ, target_end: mj, ref_segment: refSeg, target_segment: tgtSeg });
+        } else if (refSeg) {
+          mutations.push({ type: "DELETION", ref_start: prevI, ref_end: mi, target_start: prevJ, target_end: prevJ, ref_segment: refSeg, target_segment: "" });
+        } else if (tgtSeg) {
+          mutations.push({ type: "INSERTION", ref_start: prevI, ref_end: prevI, target_start: prevJ, target_end: mj, ref_segment: "", target_segment: tgtSeg });
+        }
+        prevI = mi + len;
+        prevJ = mj + len;
+      }
+
+      return { similarity, mutations, matchingDNA };
+    }
+
+    // --- 2. Storage (localStorage replacing SQLite) ---
+    const STORAGE_KEY = "crispr_comparison_history";
+
+    function getHistory() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    }
+
+    function saveComparison(refName, targetName, similarity, mutations) {
+      const history = getHistory();
+      const nextId = history.length ? Math.max(...history.map(h => h.id)) + 1 : 1;
+      history.unshift({ id: nextId, ref_name: refName, target_name: targetName, similarity, mutations });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    }
+
+    // --- 3. UI Rendering ---
+    const refSeqEl = document.getElementById("refSeq");
+    const refLenBox = document.getElementById("refLenBox");
+    const numTargetsEl = document.getElementById("numTargets");
+    const targetsContainer = document.getElementById("targetsContainer");
+    let similarityChart = null;
+
+    refSeqEl.addEventListener("input", () => {
+      refLenBox.textContent = `Cleaned Reference Length: ${cleanGeneSequence(refSeqEl.value).length}`;
+    });
+
+    function renderTargetInputs() {
+      const count = Math.max(1, Math.min(10, parseInt(numTargetsEl.value) || 1));
+      targetsContainer.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h3>Target Strand ${i + 1}</h3>
+          <div class="grid-2">
+            <div>
+              <label>Target ${i + 1} Name</label>
+              <input type="text" class="target-name" value="Mutant${i + 1}" />
+            </div>
+            <div>
+              <label>Target ${i + 1} Sequence</label>
+              <textarea class="target-seq" rows="4">ATGC GGC TAA NGT CAT CGA TGA TCGA</textarea>
+            </div>
+          </div>
+          <div class="info-box target-len">Cleaned Target ${i + 1} Length: 26</div>
+        `;
+        const textarea = card.querySelector(".target-seq");
+        const lenBox = card.querySelector(".target-len");
+        textarea.addEventListener("input", () => {
+          lenBox.textContent = `Cleaned Target ${i + 1} Length: ${cleanGeneSequence(textarea.value).length}`;
+        });
+        targetsContainer.appendChild(card);
+      }
+    }
+
+    function renderTargetsTable(targets) {
+      if (!targets.length) return `<p style="color:#455a64; margin: 8px 0;">No CRISPR target sites found (sequence may be too short or lacks the PAM motif).</p>`;
+      return `
+        <table>
+          <thead><tr><th>Position</th><th>Spacer</th><th>PAM</th><th>GC %</th><th>Efficiency Score</th></tr></thead>
+          <tbody>
+            ${targets.map(t => `<tr><td>${t.pos}</td><td><code>${t.spacer}</code></td><td><code>${t.pam}</code></td><td>${t.gc}%</td><td><strong>${t.score}</strong></td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderMutationsList(mutations) {
+      if (!mutations.length) return `<div class="success-box">No significant mutations found.</div>`;
+      return `<ul class="mut-list">` + mutations.map(m => {
+        if (m.type === "SUBSTITUTION") return `<li><strong>SUBSTITUTION:</strong> Ref <code>${m.ref_segment}</code> (index ${m.ref_start}) &rarr; Target <code>${m.target_segment}</code> (index ${m.target_start})</li>`;
+        if (m.type === "DELETION") return `<li><strong>DELETION:</strong> Deleted <code>${m.ref_segment}</code> from Reference at index ${m.ref_start}</li>`;
+        return `<li><strong>INSERTION:</strong> Inserted <code>${m.target_segment}</code> into Target at index ${m.target_start}</li>`;
+      }).join("") + `</ul>`;
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyContainer");
+      const history = getHistory();
+      if (!history.length) {
+        container.innerHTML = `<div class="info-box">No comparison history yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Reference</th><th>Target</th><th>Similarity</th></tr></thead>
+          <tbody>
+            ${history.map(h => `<tr><td>${h.id}</td><td>${h.ref_name}</td><td>${h.target_name}</td><td>${h.similarity.toFixed(2)}%</td></tr>`).join("")}
+          </tbody>
+        </table>
+        <label for="historySelect">Select Comparison ID to view detailed mutations:</label>
+        <select id="historySelect" style="max-width: 260px;">
+          ${history.map(h => `<option value="${h.id}">ID ${h.id} — ${h.ref_name} vs ${h.target_name}</option>`).join("")}
+        </select>
+        <div id="historyDetail"></div>
+      `;
+
+      const selectEl = document.getElementById("historySelect");
+      const detailEl = document.getElementById("historyDetail");
+      const showDetail = () => {
+        const entry = history.find(h => h.id === Number(selectEl.value));
+        if (entry) {
+          detailEl.innerHTML = `
+            <details open>
+              <summary>🔍 Detailed Mutations for ID ${entry.id} (${entry.ref_name} vs ${entry.target_name} — ${entry.similarity.toFixed(2)}%)</summary>
+              ${renderMutationsList(entry.mutations)}
+            </details>
+          `;
+        }
+      };
+      selectEl.addEventListener("change", showDetail);
+      showDetail();
+    }
+
+    document.getElementById("runBtn").addEventListener("click", () => {
+      const variant = document.getElementById("variantSelect").value;
+      const refName = document.getElementById("refName").value.trim() || "Reference";
+      const refSeq = cleanGeneSequence(refSeqEl.value);
+
+      if (!refSeq) {
+        alert("Please provide a valid Reference Sequence.");
+        return;
+      }
+
+      const targetCards = targetsContainer.querySelectorAll(".card");
+      const resultsSection = document.getElementById("resultsSection");
+      resultsSection.style.display = "block";
+
+      const refTargets = scanCrisprTargets(refSeq, variant);
+      let html = `
+        <div class="card">
+          <h2>Analysis Results</h2>
+          <h3>Reference Target Scan (${variant})</h3>
+          ${renderTargetsTable(refTargets)}
+        </div>
+      `;
+
+      const chartLabels = [];
+      const chartData = [];
+
+      targetCards.forEach((card) => {
+        const tName = card.querySelector(".target-name").value.trim() || "Target";
+        const tSeq = cleanGeneSequence(card.querySelector(".target-seq").value);
+        if (!tSeq) return;
+
+        const { similarity, mutations, matchingDNA } = alignSequences(refSeq, tSeq);
+        const targetSites = scanCrisprTargets(tSeq, variant);
+        const protein = translateToProtein(matchingDNA);
+
+        saveComparison(refName, tName, similarity, mutations);
+        chartLabels.push(tName);
+        chartData.push(Number(similarity.toFixed(2)));
+
+        html += `
+          <div class="card">
+            <h3>Results for ${tName}</h3>
+            <p style="margin-bottom: 8px;">Similarity with Reference: <strong>${similarity.toFixed(2)}%</strong> &nbsp;|&nbsp; Target Length: <strong>${tSeq.length} bp</strong></p>
+
+            <details>
+              <summary>🎯 Click to View CRISPR Target Sites in ${tName}</summary>
+              ${renderTargetsTable(targetSites)}
+            </details>
+
+            <label style="margin-top: 12px;">🧬 Matching DNA Sequence (Conserved Region)</label>
+            <textarea rows="3" readonly>${matchingDNA}</textarea>
+
+            <div class="info-box">🧪 Translated Protein Sequence of Match: <code>${protein || "N/A"}</code></div>
+
+            <details open>
+              <summary>🔍 Click to View Detailed Mutations for ${tName}</summary>
+              ${renderMutationsList(mutations)}
+            </details>
+          </div>
+        `;
+      });
+
+      html += `
+        <div class="card">
+          <h3>Similarity Scores Visualization</h3>
+          <canvas id="simChart" height="90"></canvas>
+        </div>
+      `;
+
+      resultsSection.innerHTML = html;
+
+      if (similarityChart) similarityChart.destroy();
+      const ctx = document.getElementById("simChart").getContext("2d");
+      similarityChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            label: "Similarity Score (%)",
+            data: chartData,
+            backgroundColor: "rgba(75, 131, 141, 0.75)",
+            borderColor: "#2b5c66",
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          scales: { y: { beginAtZero: true, max: 100 } }
+        }
+      });
+
+      renderHistory();
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    });
+
+    numTargetsEl.addEventListener("input", renderTargetInputs);
+    renderTargetInputs();
+    renderHistory();
+  </script>
+</body>
+</html>
